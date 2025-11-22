@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Keyword Density Checker</title>
+<style>
+:root{--bg:#0f1113;--card:#16181a;--muted:#bfc4c8;--accent:#ff9800}
+html,body{height:100%;margin:0;font-family:Inter,system-ui,Arial,sans-serif;background:var(--bg);color:#fff}
+.container{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:28px}
+.card{width:96%;max-width:980px;background:var(--card);border-radius:14px;padding:22px;box-shadow:0 10px 30px rgba(0,0,0,0.6);text-align:center}
+textarea{width:94%;min-height:160px;background:#0b0c0d;border:none;border-radius:10px;padding:12px;color:#e8eef8;resize:vertical;margin:8px 0}
+.controls{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:10px 0}
+input[type=text],select{padding:10px;border-radius:10px;border:none;background:#0b0c0d;color:#fff}
+button{display:flex;align-items:center;justify-content:center;gap:8px;padding:10px 14px;border-radius:10px;border:none;cursor:pointer;font-weight:700}
+.btn-primary{background:var(--accent);color:#000}
+.btn-sample{background:#9c27b0;color:#fff}
+.btn-copy{background:#03a9f4;color:#000}
+.btn-download{background:#4caf50;color:#000}
+.btn-hidden{display:none}
+.result{margin-top:14px;background:#081018;padding:14px;border-radius:10px;text-align:left;color:#d7e6ff}
+.title-small{font-size:13px;color:#9aa0a6;margin:6px 0}
+.list{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:12px}
+.card-item{background:#0f1112;padding:12px;border-radius:8px;border:1px solid rgba(255,255,255,0.03)}
+.meta-list{font-family:monospace;background:#071018;padding:10px;border-radius:8px;color:#cfe7ff}
+.footer{position:fixed;left:0;right:0;bottom:0;background:#121314;padding:10px;text-align:center}
+.sliderText{display:inline-block;animation:slide 8s linear infinite;background:linear-gradient(90deg,#ff3b3b,#ff9a3b,#ffd23b,#7efc6e,#3beeff,#b18cff);-webkit-background-clip:text;-webkit-text-fill-color:transparent;font-weight:800}
+@keyframes slide{0%{transform:translateX(100%)}100%{transform:translateX(-100%)}}
+.dark-toggle{position:absolute;right:18px;top:16px;cursor:pointer;font-size:20px}
+.centered{display:flex;flex-direction:column;align-items:center}
+.table{width:100%;border-collapse:collapse;margin-top:10px}
+.table th,.table td{padding:8px;border-bottom:1px solid rgba(255,255,255,0.03);text-align:left}
+.small{font-size:13px;color:#9aa0a6}
+@media(max-width:600px){textarea{min-height:140px}}
+</style>
+</head>
+<body>
+<div class="dark-toggle" id="themeToggle" onclick="toggleDark()">🌙</div>
+<div class="container">
+  <div class="card">
+    <div class="centered">
+      <textarea id="textInput" placeholder="Paste article or text here..." aria-label="text input"></textarea>
+      <div class="controls">
+        <input type="text" id="focusKeyword" placeholder="Focus keyword (optional)" />
+        <select id="stopwordsOpt">
+          <option value="default">Ignore common stopwords</option>
+          <option value="none">Do not ignore</option>
+        </select>
+      </div>
+      <div class="controls">
+        <button class="btn-primary" onclick="analyze()">🔎 Analyze</button>
+        <button id="sampleBtn" class="btn-sample" onclick="loadSample()">📌 Sample</button>
+        <button id="copyBtn" class="btn-copy btn-hidden" onclick="copyReport()">📋 Copy</button>
+        <a id="downloadLink" class="btn-hidden"><button class="btn-download">⬇️ Download</button></a>
+      </div>
+    </div>
+
+    <div id="result" class="result" style="display:none">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+        <div>
+          <div class="title-small">Top keywords</div>
+          <div id="topKeywords" style="font-weight:800;font-size:18px;color:var(--accent)"></div>
+        </div>
+        <div>
+          <div class="title-small">Word count</div>
+          <div id="wordCount" style="font-weight:800;font-size:18px;color:#7efc6e"></div>
+        </div>
+        <div>
+          <div class="title-small">Unique words</div>
+          <div id="uniqueCount" style="font-weight:800;font-size:18px;color:#3beeff"></div>
+        </div>
+      </div>
+
+      <div class="list" id="details"></div>
+
+      <div style="margin-top:10px">
+        <h4 style="color:#fff;margin:6px 0">Full frequency list</h4>
+        <div class="meta-list" id="freqList"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="footer"><span class="sliderText">If there is any fault in any tool please let us know</span></div>
+
+<script>
+const STOPWORDS = new Set((`a,about,above,after,again,against,all,am,an,and,any,are,aren't,as,at,be,because,been,before,being,below,between,both,but,by,could,couldn't,did,didn't,do,does,doesn't,doing,don't,down,during,each,few,for,from,further,had,hadn't,has,hasn't,have,haven't,having,he,he'd,he'll,he's,her,here,here's,hers,herself,him,himself,his,how,how's,i,i'd,i'll,i'm,i've,if,in,into,is,isn't,it,it's,its,itself,let's,me,more,most,mustn't,my,myself,no,nor,not,of,off,on,once,only,or,other,ought,our,ours,ourselves,out,over,own,same,shan't,she,she'd,she'll,she's,should,shouldn't,so,some,such,than,that,that's,the,their,theirs,them,themselves,then,there,there's,these,they,they'd,they'll,they're,they've,this,those,through,to,too,under,until,up,very,was,wasn't,we,we'd,we'll,we're,we've,were,weren't,what,what's,when,when's,where,where's,which,while,who,who's,whom,why,why's,with,won't,would,wouldn't,you,you'd,you'll,you're,you've,your,yours,yourself,yourselves`).split(','));
+
+function toggleDark(){const t=document.getElementById('themeToggle');document.body.classList.toggle('light');if(document.body.classList.contains('light')){document.body.style.background='#f7f8fa';document.body.style.color='#111';t.textContent='☀️'}else{document.body.style.background='var(--bg)';document.body.style.color='#fff';t.textContent='🌙'}}
+
+function loadSample(){const s=`Search engine optimization (SEO) is the process of improving the visibility of a website or a web page in a search engine's unpaid results. Good SEO involves a mix of content creation, keyword research, and ensuring the page is technically sound.`;document.getElementById('textInput').value=s}
+
+function analyze(){const raw = document.getElementById('textInput').value.trim();if(!raw){alert('Please paste some text to analyze');return}
+  const opt = document.getElementById('stopwordsOpt').value;
+  const focus = document.getElementById('focusKeyword').value.trim().toLowerCase();
+  // normalize and split words
+  const words = raw.toLowerCase().replace(/[\u2018\u2019\u201C\u201D]/g, ' ').replace(/[^a-z0-9\s']/g,' ').split(/\s+/).filter(Boolean);
+  const counts = {};
+  let total = 0;
+  for(let w of words){if(w==='') continue; // skip
+    // remove single quotes start/end
+    w = w.replace(/^'+|'+$/g,'');
+    if(!w) continue;
+    if(opt==='default' && STOPWORDS.has(w)) continue;
+    if(w.length<2) continue;
+    counts[w] = (counts[w]||0) + 1; total++;}
+  const entries = Object.entries(counts).sort((a,b)=>b[1]-a[1]);
+  const unique = entries.length;
+  document.getElementById('wordCount').innerText = total;
+  document.getElementById('uniqueCount').innerText = unique;
+  document.getElementById('result').style.display='block';
+
+  // top keywords
+  const top = entries.slice(0,5).map(e=>`${e[0]} (${((e[1]/total)*100||0).toFixed(2)}%)`).join(', ');
+  document.getElementById('topKeywords').innerText = top || '—';
+
+  // details cards
+  const details = document.getElementById('details'); details.innerHTML='';
+  const showTop = entries.slice(0,8);
+  showTop.forEach(([w,c])=>{const pct = ((c/total)*100).toFixed(2);const el=document.createElement('div');el.className='card-item';el.innerHTML=`<strong>${escapeHtml(w)}</strong><div class="small">Count: ${c} — ${pct}%</div>`;details.appendChild(el)});
+
+  // freq list
+  const freq = document.getElementById('freqList');freq.innerHTML='';
+  if(entries.length===0) freq.innerText='No keywords found (maybe all words filtered as stopwords)';
+  else{let html='<table class="table"><thead><tr><th>Word</th><th>Count</th><th>Density</th></tr></thead><tbody>';
+    entries.forEach(([w,c])=>{html+=`<tr><td>${escapeHtml(w)}</td><td>${c}</td><td>${((c/total)*100).toFixed(2)}%</td></tr>`});html+='</tbody></table>';freq.innerHTML=html}
+
+  // prepare report for download & copy
+  const report = buildReport({raw,total,unique,entries,focus});
+  const blob = new Blob([report],{type:'text/html'});
+  const dl=document.getElementById('downloadLink');dl.href=URL.createObjectURL(blob);dl.download='keyword-density-report.html';dl.classList.remove('btn-hidden');document.getElementById('copyBtn').classList.remove('btn-hidden');
+}
+
+function buildReport(data){let html=`<!doctype html><html><head><meta charset="utf-8"><title>Keyword Density Report</title></head><body style="font-family:Arial;padding:18px">`;
+  html+=`<h2>Keyword Density Report</h2><p>Word count: ${data.total}<br>Unique words: ${data.unique}</p>`;
+  html+=`<h3>Top words</h3><ol>`;data.entries.slice(0,50).forEach(([w,c])=>{html+=`<li>${w} — ${c} (${((c/data.total)*100).toFixed(2)}%)</li>`});html+=`</ol><h3>Original text</h3><pre>${escapeHtml(data.raw)}</pre></body></html>`;return html}
+
+function copyReport(){const dl=document.getElementById('downloadLink');fetch(dl.href).then(r=>r.text()).then(text=>{navigator.clipboard.writeText(text).then(()=>alert('Report HTML copied to clipboard')).catch(()=>alert('Copy failed'))}).catch(()=>alert('Unable to prepare report'))}
+
+function escapeHtml(s){if(!s) return '';return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+</script>
+</body>
+</html>
